@@ -303,6 +303,13 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
         if isinstance(n, ast.Delete) and any(isinstance(t, ast.Name) and t.id == name for t in n.targets):
             ctx.flags.append(f"{name} is deleted with del at line {n.lineno} in {modname}")
             return None
+    if is_pkg and ctx.modpath(f"{modname}.{name}")[0]:
+        _simple = [n for n in flat if not isinstance(n, (ast.If, ast.Try, ast.With))]
+        if any(_is_self_submodule_import(n, name) for n in _simple) and \
+                name in _bound_names([n for n in _simple if not _is_self_submodule_import(n, name)]):
+            ctx.flags.append(f"{name} is bound in {modname} both by `from . import {name}` and by another statement; "
+                             "the attribute at runtime depends on which ran last and cannot be decided statically")
+            return None
     for n in tree.body:
         if isinstance(n, ast.If) and _is_tc(n.test) and name in _bound_names(n.body):
             unknown.append(f"{name} is only defined under TYPE_CHECKING (not present at runtime)")

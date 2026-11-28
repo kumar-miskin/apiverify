@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (candidate, pending independent re-evaluation)
+- Fixed `verified` answers under a package name that is both a submodule and a name the package binds itself (found on pyparsing 3.1.2: `from .common import pyparsing_common as common` hides submodule `common`). Now `cannot_verify`. Also covers the case where the package additionally has `from . import common` before or after the alias (the runtime attribute is the alias target).
+- Known limits of this fix: a plain `from . import common` alone stays `verified` (correct). A `TYPE_CHECKING`-guarded alias import of a name that is also a submodule can still resolve through the submodule (gray zone: the name is importable but not necessarily an attribute after `import pkg`). The guard abstains on every name under an affected alias, so it over-abstains on real names (e.g. most of `pyparsing.common.*`).
+
 ## 0.1.3
 Found by `eval/adversarial.py`, which imports small synthetic packages and compares apiverify with Python itself. 0.1.2 gave wrong decisive answers on these constructs, all now fixed with regression coverage (`tests/test_adversarial.py`):
 - `verified` for a name defined in a `try:` body that only runs if the import before it works (try bodies are now conditional unless every handler also binds the name).
