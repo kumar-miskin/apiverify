@@ -15,6 +15,8 @@
 > Monkeypatching from a different module cannot be seen. Do not treat this as proven reliable.
 >
 > **Known issue in 0.1.2 (fixed in 0.1.3):** our own adversarial runtime check found wrong answers on a few constructs (names bound in loops, `with`/`match`/`:=`, nested tuple unpacking, `try` bodies, star-import filtering, annotation-only names, `global` in a class body). Use 0.1.3 or later; see CHANGELOG.md. The 0.1.3 fixes were checked by an independent evaluator on synthetic cases (0 wrong of 86 probes); that is not proof of reliability.
+> 
+> **Known issue in 0.1.3 (fix pending independent evaluation, not yet released):** when a package binds a name that is also one of its own submodules (found on pyparsing 3.1.2, where `from .common import pyparsing_common as common` hides the `common` submodule), apiverify can answer `verified` for names under it that do not exist at runtime (for example `pyparsing.common.Empty.try_parse`). Treat `verified` answers under such names with caution. A fix is on branch `fix-submodule-shadowing` and has had only the author's own testing.
 
 Does this Python API exist in this exact package version? apiverify answers from the
 published source of that version, not from docs or model memory.
