@@ -91,7 +91,7 @@ def run(code, d, imp, arg=None):
 
 def main():
     want = sys.argv[1:]
-    stats = collections.Counter(); rows = []
+    stats = collections.Counter(); rows = []; verdicts = []
     for pkg, (imp, vers) in PLAN.items():
         if want and pkg not in want: continue
         dirs = {}
@@ -102,7 +102,7 @@ def main():
         for v, d in dirs.items():
             e = run(ENUM, d, imp) or []
             cands |= set(e)
-        cands |= {c[:-1] + ("x" if c[-1] != "x" else "y") for c in list(cands)[:40]}  # typo decoys
+        cands |= {c[:-1] + ("x" if c[-1] != "x" else "y") for c in sorted(cands)[:40]}  # typo decoys
         cands = sorted(cands)
         if len(cands) > CAP:  # deterministic even sample so huge APIs finish; reported as sampled
             step = len(cands) / CAP
@@ -118,11 +118,12 @@ def main():
                 elif res.status == "verified": k = "correct" if t else "false_positive"
                 else: k = "correct" if not t else "false_negative"
                 stats[k] += 1; stats[f"{pkg}:{k}"] += 1
+                verdicts.append((pkg, v, c, res.status, bool(t)))
                 if k in ("false_positive", "false_negative"):
                     rows.append((pkg, v, c, res.status, t, res.reason))
         print(pkg, {k.split(":")[1]: n for k, n in stats.items() if k.startswith(pkg + ":")}, flush=True)
     print(json.dumps({k: n for k, n in stats.items() if ":" not in k}))
     for r in rows[:200]: print("MISS", r)
-    json.dump({"stats": dict(stats), "misses": rows}, open(os.path.join(os.path.dirname(__file__), "results2.json"), "w"), indent=2, default=str)
+    json.dump({"python": sys.version.split()[0], "cap": CAP, "stats": dict(stats), "misses": rows, "verdicts": verdicts}, open(os.path.join(os.path.dirname(__file__), "results2.json"), "w"), indent=2, default=str)
 if __name__ == "__main__":
     main()
