@@ -121,8 +121,7 @@ def _bound_names(body):
 def _is_self_submodule_import(n, name):
     """`from . import name` binds the submodule itself, so it does not shadow it."""
     return (isinstance(n, ast.ImportFrom) and n.level == 1 and not n.module
-            and any(a.name == name and a.asname in (None, name) for a in n.names)
-            and len(n.names) == 1)
+            and any(a.name == name and a.asname in (None, name) for a in n.names))
 
 
 def _flat(body, cond=False):
