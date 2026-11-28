@@ -11,6 +11,18 @@ class AdversarialRuntime(unittest.TestCase):
         self.assertEqual(stats["wrong"], 0, buf.getvalue())
         self.assertGreater(stats["correct"], 50)
 
+    def test_name_shadowing_submodule_abstains(self):
+        # found on real pyparsing 3.1.2: `from .common import pyparsing_common as common` shadows submodule `common`
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
+        from test_resolve import make
+        from apiverify.resolve import verify_symbol
+        root = make({
+            "lib/__init__.py": "from .common import Thing as common\n",
+            "lib/common.py": "class Thing:\n    x = 1\nclass Other:\n    pass\n",
+        })
+        r = verify_symbol("lib.common.Other", "1.0", "lib", _root=root)
+        self.assertEqual(r.status, "cannot_verify", r.reason)
+
 
 if __name__ == "__main__":
     unittest.main()

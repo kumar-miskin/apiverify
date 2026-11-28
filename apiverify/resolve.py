@@ -118,6 +118,13 @@ def _bound_names(body):
     return out
 
 
+def _is_self_submodule_import(n, name):
+    """`from . import name` binds the submodule itself, so it does not shadow it."""
+    return (isinstance(n, ast.ImportFrom) and n.level == 1 and not n.module
+            and any(a.name == name and a.asname in (None, name) for a in n.names)
+            and len(n.names) == 1)
+
+
 def _flat(body, cond=False):
     """Statements at this scope, descending into if/try/with but not defs.
     Each yielded node gets ._cond = True when it only runs under a condition that
@@ -391,7 +398,11 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
                     except Unknown as e:
                         unknown.append(str(e))
     # submodule of a package
-    if is_pkg and ctx.modpath(f"{modname}.{name}")[0]:
+    if is_pkg and ctx.modpath(f"{modname}.{name}")[0] and name in _bound_names([n for n in flat if not isinstance(n, (ast.If, ast.Try, ast.With)) and not _is_self_submodule_import(n, name)]):
+        # the package also binds this name itself (e.g. `from .common import X as common`): at runtime the
+        # attribute is whichever binding ran last, not necessarily the submodule
+        unknown.append(f"{name} is both a submodule and a name bound in {modname}; which one the attribute refers to cannot be decided statically")
+    elif is_pkg and ctx.modpath(f"{modname}.{name}")[0]:
         r = lookup_module(ctx, f"{modname}.{name}", tail, depth + 1, seen)
         if r is not None:
             return r
