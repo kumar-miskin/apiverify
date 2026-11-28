@@ -26,12 +26,14 @@ PLAN = {  # pip name: (import name, versions)
  "starlette": ("starlette", ["0.27.0", "0.37.2"]),
 }
 ENV = "/tmp/apiverify-eval-env2"
+CAP = int(os.environ.get("EVAL_CAP", "400"))
 
 def install(pkg, ver):
     d = f"{ENV}/{pkg}-{ver}"
     if not os.path.isdir(d):
-        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", d, f"{pkg}=={ver}"],
-                       check=True, capture_output=True)
+        extra = ["markupsafe==2.0.1"] if (pkg, ver) == ("jinja2", "2.11.3") else []
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--target", d, f"{pkg}=={ver}"] + extra,
+                       check=True, capture_output=True, timeout=300)
     return d
 
 ENUM = r'''
@@ -102,6 +104,9 @@ def main():
             cands |= set(e)
         cands |= {c[:-1] + ("x" if c[-1] != "x" else "y") for c in list(cands)[:40]}  # typo decoys
         cands = sorted(cands)
+        if len(cands) > CAP:  # deterministic even sample so huge APIs finish; reported as sampled
+            step = len(cands) / CAP
+            cands = [cands[int(i * step)] for i in range(CAP)]
         for v, d in dirs.items():
             truth = run(PROBE, d, imp, json.dumps(cands))
             if truth is None: print("skip probe", pkg, v); continue
