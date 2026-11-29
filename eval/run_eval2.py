@@ -10,6 +10,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from apiverify import verify_symbol
 
 PLAN = {  # pip name: (import name, versions)
+ "pyyaml": ("yaml", ["5.4.1", "6.0.1"]),
+ "requests": ("requests", ["2.28.2", "2.32.3"]),
+ "docutils": ("docutils", ["0.19", "0.21.2"]),
+ "pydantic": ("pydantic", ["1.10.17", "2.8.2"]),
+ "sqlalchemy": ("sqlalchemy", ["1.4.52", "2.0.31"]),
+ "mako": ("mako", ["1.2.4", "1.3.5"]),
  "click": ("click", ["8.0.4", "8.1.7"]),
  "pygments": ("pygments", ["2.14.0", "2.18.0"]),
  "tabulate": ("tabulate", ["0.8.10", "0.9.0"]),
