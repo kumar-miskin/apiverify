@@ -1,7 +1,7 @@
 # Distribution status and first-user plan
 
 ## Shipped (verified 2026-11-26)
-Latest is 0.1.4 (corrective release for a 0.1.3 false-`verified` bug on names shadowing submodules; independently evaluated on synthetic cases and 41 pyparsing probes, 0 wrong; see README for limits, including a documented TYPE_CHECKING gray zone). 0.1.0, 0.1.1 and 0.1.2 are marked deprecated in the MCP registry; 0.1.3 is deprecated there too. Library batches: all 14 libraries now scored in our own sampled runs (even samples of public names, not exhaustive), 0 wrong after the 0.1.4 fix. No reliability or agent-benefit claims are made; see README.
+Latest is 0.1.4 (corrective release for a 0.1.3 false-`verified` bug on names shadowing submodules; independently evaluated on synthetic cases and 41 pyparsing probes, 0 wrong; see README for limits, including a documented TYPE_CHECKING gray zone). 0.1.0, 0.1.1 and 0.1.2 are marked deprecated in the MCP registry; 0.1.3 is deprecated there too. Library batches: all 14 libraries now scored in our own sampled runs (even samples of public names, not exhaustive), 0 wrong after the 0.1.4 fix. Batch 3 (own runs, sampled, 150 names per version, installed 0.1.4 code on main): click 8.0.4/8.1.7, pygments 2.14.0/2.18.0, tabulate 0.8.10/0.9.0, six 1.15.0/1.16.0, toml 0.10.1/0.10.2, cachetools 4.2.4/5.3.3, certifi 2022.12.7/2024.7.4, filelock 3.9.1/3.15.4: 0 wrong; abstention is high on some (six about 77%, toml about 59%). No reliability or agent-benefit claims are made; see README.
 
 - GitHub (public, MIT): https://github.com/kumar-miskin/apiverify
 - PyPI: https://pypi.org/project/apiverify/0.1.4/  (`pip install apiverify`; MCP: `uvx --from apiverify apiverify-mcp`; if uv reports no matching version right after a release, add `--no-cache`)

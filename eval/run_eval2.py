@@ -10,6 +10,14 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from apiverify import verify_symbol
 
 PLAN = {  # pip name: (import name, versions)
+ "click": ("click", ["8.0.4", "8.1.7"]),
+ "pygments": ("pygments", ["2.14.0", "2.18.0"]),
+ "tabulate": ("tabulate", ["0.8.10", "0.9.0"]),
+ "six": ("six", ["1.15.0", "1.16.0"]),
+ "toml": ("toml", ["0.10.1", "0.10.2"]),
+ "cachetools": ("cachetools", ["4.2.4", "5.3.3"]),
+ "certifi": ("certifi", ["2022.12.7", "2024.7.4"]),
+ "filelock": ("filelock", ["3.9.1", "3.15.4"]),
  "httpx": ("httpx", ["0.24.1", "0.27.2"]),
  "rich": ("rich", ["12.6.0", "13.7.1"]),
  "packaging": ("packaging", ["21.3", "24.1"]),
