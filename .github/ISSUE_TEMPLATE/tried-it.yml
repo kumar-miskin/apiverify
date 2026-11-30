@@ -1,0 +1,35 @@
+name: Tried apiverify? Tell us what happened
+description: Report a wrong answer, a useless cannot_verify, or that it caught a real mistake.
+title: "Tried it: "
+body:
+  - type: input
+    id: client
+    attributes:
+      label: How did you run it?
+      description: MCP client (Claude Code, Cursor, ...) or the CLI, and apiverify version.
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: What did you check?
+      description: The symbol, package and version you asked about, for example requests.Session.get at 2.31.0.
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: How did the answer compare with reality?
+      options:
+        - Correct and it caught a real mistake
+        - Correct but I already knew
+        - Wrong (said verified or not_found incorrectly)
+        - cannot_verify and that was not useful
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Anything else
+      description: Failure examples are the most useful thing you can send. You can omit anything private.
