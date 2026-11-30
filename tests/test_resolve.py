@@ -254,6 +254,24 @@ class Regressions(unittest.TestCase):
         for src, sym, want in cases:
             self.assertEqual(self.run1(src, sym).status, want, src)
 
+    def test_def_or_class_rebound_by_import_abstains(self):
+        cases = [
+            ("def pk(): pass\nimport pk\n", "pk.pk", "cannot_verify"),
+            ("class pk: pass\nimport pk\n", "pk.pk", "cannot_verify"),
+            ("def f(): pass\n", "pk.f", "verified"),
+            ("import os\ndef f(): pass\n", "pk.f", "verified"),
+        ]
+        for src, sym, want in cases:
+            self.assertEqual(self.run1(src, sym).status, want, src)
+
+    def test_def_import_with_same_named_submodule_stays_abstained(self):
+        # the abstention must be terminal: it must not fall through to the same-named submodule
+        for init in ("def pk(): pass\nfrom pk import pk\n", "from pk import pk\ndef pk(): pass\n",
+                     "class pk: pass\nfrom pk import pk\n", "async def pk(): pass\nfrom pk import pk\n"):
+            root = make({"pk/__init__.py": init, "pk/pk.py": "X = 1\n"})
+            for sym in ("pk.pk", "pk.pk.X", "pk.pk.nope"):
+                self.assertEqual(verify_symbol(sym, "1", None, _root=root).status, "cannot_verify", (init, sym))
+
 
 if __name__ == "__main__":
     unittest.main()

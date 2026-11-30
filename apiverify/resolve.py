@@ -298,6 +298,12 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
     unknown = []
     overloads = []
     flat = list(_flat(tree.body))
+    _defs = [n for n in flat if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.name == name
+             and not getattr(n, "_cond", False)]
+    if _defs and any(_rebound_by_import(flat, d, name) for d in _defs):
+        # terminal: do not let the import (or a same-named submodule) answer for a name that a def or class also binds
+        raise Unknown(f"{name} is defined by a def or class in {modname} and also bound by an unconditional import there; "
+                      "which one the attribute refers to at runtime depends on which ran last")
     for n in flat:
         if isinstance(n, ast.Delete) and any(isinstance(t, ast.Name) and t.id == name for t in n.targets):
             ctx.flags.append(f"{name} is deleted with del at line {n.lineno} in {modname}")
@@ -511,6 +517,12 @@ def _delete_targets(n):
     for t in n.targets:
         out.extend(_flatten_targets(t))
     return out
+
+
+def _rebound_by_import(flat, defn, name):
+    """True if some other simple statement binds `name` through an import (e.g. `def pkg(): ...` then `import pkg`)."""
+    return any(n is not defn and isinstance(n, (ast.Import, ast.ImportFrom)) and not getattr(n, "_cond", False)
+               and name in _bound_names([n]) for n in flat)
 
 
 def _bind_count(flat, name):
