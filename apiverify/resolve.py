@@ -324,9 +324,17 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
             if tail:
                 unknown.append(f"{name} is a function; attribute {tail[0]} cannot be checked statically")
                 continue
+            if _rebound_by_import(flat, n, name):
+                unknown.append(f"{name} is defined by a def in {modname} but also bound by an import there; "
+                               "the kind at runtime depends on which ran last")
+                continue
             return Found("function", path, n.lineno, n, modname)
         if isinstance(n, ast.ClassDef) and n.name == name:
             if not tail:
+                if _rebound_by_import(flat, n, name):
+                    unknown.append(f"{name} is defined by a class in {modname} but also bound by an import there; "
+                                   "the kind at runtime depends on which ran last")
+                    continue
                 return Found("class", path, n.lineno, n, modname)
             if _bind_count(flat, name) > 1:
                 unknown.append(f"{name} is bound more than once in {modname} (redefined or rebound)")
@@ -511,6 +519,11 @@ def _delete_targets(n):
     for t in n.targets:
         out.extend(_flatten_targets(t))
     return out
+
+
+def _rebound_by_import(flat, defn, name):
+    """True if some other simple statement binds `name` through an import (e.g. `def pkg(): ...` then `import pkg`)."""
+    return any(n is not defn and isinstance(n, (ast.Import, ast.ImportFrom)) and name in _bound_names([n]) for n in flat)
 
 
 def _bind_count(flat, name):
