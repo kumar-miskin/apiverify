@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.6
+Independently evaluated at 5d4e9a5 (separate evaluator, runtime ground truth: 3,034 sampled verdicts on pytz, six, click and requests with zero differences from 0.1.5 and zero wrong, 28 binding-order cases, 10 targeted cases).
+- Fixed: a module that defines a name with `def` or `class` and also binds it with an unconditional import (for example `def pkg` then `import pkg`, or `from pkg import pkg` next to a submodule `pkg/pkg.py`) could answer `verified` with the wrong kind, or `verified` for a name that does not exist at runtime (`pkg.pkg.x`). Now `cannot_verify`. Every change from 0.1.5 is `verified` to `cannot_verify`.
+- Coverage cost: names in the common `try: from x import N` / `except ImportError: def N` fallback pattern now abstain too, because both branches look unconditional to the reader. Measured on requests.adapters.SOCKSProxyManager (2.28.2 and 2.32.3) and click._compat._get_windows_console_stream (8.1.7), which went from `verified` to `cannot_verify`. The sampled harness caps symbols per library, so the full real-world cost is not measured.
+- Still open, not fixed here: wrong kind through external-import order, star imports and assignment rebinding; one-way conditional imports; packages whose sdist keeps source under `lib/` (for example PyYAML). Binding order is not resolved in general.
+
+
 ## 0.1.5
 Independently evaluated at 5eb109f (separate evaluator, own runs: reproduced the 0.1.4 bug on pytz 2022.7.1 and 2024.1, 18 synthetic probes checked against real imports, 0 wrong).
 - Fixed a wrong `not_found` in 0.1.4: a module inside a package that runs `import pkg` (or `import pkg.sub`) binds the top-level name there (for example `pytz.tzinfo.pytz`). Now `cannot_verify`.
