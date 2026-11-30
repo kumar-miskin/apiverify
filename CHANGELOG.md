@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5
+Independently evaluated at 5eb109f (separate evaluator, own runs: reproduced the 0.1.4 bug on pytz 2022.7.1 and 2024.1, 18 synthetic probes checked against real imports, 0 wrong).
+- Fixed a wrong `not_found` in 0.1.4: a module inside a package that runs `import pkg` (or `import pkg.sub`) binds the top-level name there (for example `pytz.tzinfo.pytz`). Now `cannot_verify`.
+- Coverage cost: such names abstain instead of being resolved. Aliased imports (`import pkg as x`), function-local imports and missing attributes are unchanged.
+- Known open items, not fixed here: a def of the package name followed by `import package` can report the wrong kind (function instead of module); packages whose sdist keeps source under `lib/` (for example PyYAML) get `cannot_verify` for every name. Neither is a new wrong existence answer. The TYPE_CHECKING alias gray zone from 0.1.4 remains.
+
 ## 0.1.4
 Independently evaluated at 048be30 (own runs by a separate evaluator; synthetic packages checked against Python itself plus 41 pyparsing.common probes: 0 wrong).
 - Fixed `verified` answers under a package name that is both a submodule and a name the package binds itself (found on pyparsing 3.1.2: `from .common import pyparsing_common as common` hides submodule `common`). Now `cannot_verify`. Also covers the case where the package additionally has `from . import common` before or after the alias (the runtime attribute is the alias target).

@@ -3,7 +3,7 @@
 
 [![kumar-miskin/apiverify MCP server](https://glama.ai/mcp/servers/kumar-miskin/apiverify/badges/score.svg)](https://glama.ai/mcp/servers/kumar-miskin/apiverify)
 
-> **Status: 0.1.4 is the latest release (corrective fix for 0.1.3). It builds on 0.1.2, which fixed the wrong answers that independent evaluations found in 0.1.0 and 0.1.1.** An independent retest of 0.1.2's supported syntax boundary passed on 69 synthetic cases (42 decisive and correct,
+> **Status: 0.1.5 is the latest release (corrective fix for 0.1.4). It builds on 0.1.2, which fixed the wrong answers that independent evaluations found in 0.1.0 and 0.1.1.** An independent retest of 0.1.2's supported syntax boundary passed on 69 synthetic cases (42 decisive and correct,
 > 27 abstained, 0 wrong); 0.1.3 was cleared on 86 synthetic probes (55 correct, 30 abstained, 1 unscored, 0 wrong). That is not proof of broad reliability: on real libraries it abstained on about 49% of
 > probes, and one class-vs-instance attribute ambiguity remains. Not compared with other tools; no evidence yet that it
 > helps agents. 0.1.0 could return `not_found` for names that exist at runtime
@@ -18,7 +18,7 @@
 > 
 > **Known issue in 0.1.3 (fixed in 0.1.4):** when a package binds a name that is also one of its own submodules (found on pyparsing 3.1.2, where `from .common import pyparsing_common as common` hides the `common` submodule), 0.1.3 can answer `verified` for names under it that do not exist at runtime (for example `pyparsing.common.Empty.try_parse`). 0.1.4 answers `cannot_verify` there, including when the package also has `from . import common`. It over-abstains on real names under such aliases. One gray zone remains: an alias imported only under `TYPE_CHECKING` can still resolve through the submodule, although the attribute may be absent after a plain `import pkg`. The fix was checked by an independent evaluator on synthetic packages and 41 pyparsing probes; library samples in our own runs (an even sample of public names per library, not exhaustive) showed 0 wrong. That is not proof of reliability.
 > 
-> **Known issue in 0.1.4 (fix under independent evaluation, not yet released):** a module inside a package that runs `import pkg` (or `import pkg.sub`) on its own package binds the name `pkg` in that module, for example `pytz/tzinfo.py` does `import pytz`. For such a name, for example `pytz.tzinfo.pytz`, 0.1.4 can answer `not_found` although the attribute exists at runtime. Found in our own sampled runs on pytz (2 of 300 sampled names); other sampled libraries showed none. Workaround: treat `not_found` for a name equal to the package's own top-level name inside its submodules as unconfirmed. The fix is on branch `fix-import-binds-top` and has had only the author's own testing so far. Separately, packages whose source sits under a `lib/` directory in the sdist (for example PyYAML) currently get `cannot_verify` for every name; that is a coverage gap, not a wrong answer.
+> **Known issue in 0.1.4 and earlier (fixed in 0.1.5):** a module inside a package that runs `import pkg` (or `import pkg.sub`) on its own package binds the name `pkg` in that module, for example `pytz/tzinfo.py` does `import pytz`. For such a name, for example `pytz.tzinfo.pytz`, 0.1.4 and earlier can answer `not_found` although the attribute exists at runtime. 0.1.5 answers `cannot_verify` there. Found in our own sampled runs on pytz; confirmed by an independent evaluator. Not proof of reliability. Remaining gaps: packages whose source sits under `lib/` in the sdist (for example PyYAML) get `cannot_verify` for every name, and a function named like its package followed by `import package` can be reported with the wrong kind.
 
 Does this Python API exist in this exact package version? apiverify answers from the
 published source of that version, not from docs or model memory.
@@ -58,7 +58,7 @@ uvx --from apiverify apiverify-mcp     # run the MCP server without installing (
 
 Tool: `verify_python_api` with `symbol`, `version`, optional `package`, `kwargs`.
 
-Run command (any client): `uvx --from apiverify apiverify-mcp`. Pin a version with `apiverify==0.1.4`.
+Run command (any client): `uvx --from apiverify apiverify-mcp`. Pin a version with `apiverify==0.1.5`.
 Needs [uv](https://docs.astral.sh/uv/) installed. Config location and shape differ per client; checked against each client's docs on 2026-11-26:
 
 - Claude Code: `claude mcp add apiverify -- uvx --from apiverify apiverify-mcp`
