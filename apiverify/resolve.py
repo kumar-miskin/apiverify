@@ -396,6 +396,10 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
                         return Found("imported external module", path, n.lineno, None, modname, {"external": a.name})
                     unknown.append(f"{name} is external module {a.name}; {tail[0]} cannot be checked")
                     continue
+                if bound == name and not a.asname and ctx.modpath(a.name.split(".")[0])[0] is not None:
+                    # `import pkg` / `import pkg.sub` inside the package binds the top-level name here
+                    unknown.append(f"{name} is bound in {modname} by `import {a.name}`, which makes it the top-level package; not followed statically")
+                    continue
                 if a.asname == name:
                     try:
                         r = lookup_module(ctx, a.name, tail, depth + 1, seen)

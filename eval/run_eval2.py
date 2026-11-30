@@ -10,6 +10,12 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from apiverify import verify_symbol
 
 PLAN = {  # pip name: (import name, versions)
+ "colorama": ("colorama", ["0.4.4", "0.4.6"]),
+ "pytz": ("pytz", ["2022.7.1", "2024.1"]),
+ "markdown": ("markdown", ["3.4.4", "3.6"]),
+ "decorator": ("decorator", ["4.4.2", "5.1.1"]),
+ "arrow": ("arrow", ["1.2.3", "1.3.0"]),
+ "charset-normalizer": ("charset_normalizer", ["2.1.1", "3.3.2"]),
  "pyyaml": ("yaml", ["5.4.1", "6.0.1"]),
  "requests": ("requests", ["2.28.2", "2.32.3"]),
  "docutils": ("docutils", ["0.19", "0.21.2"]),

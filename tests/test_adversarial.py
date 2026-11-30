@@ -54,6 +54,16 @@ class AdversarialRuntime(unittest.TestCase):
             root = make({"lib/__init__.py": imp, "lib/other.py": "y = 1\n", "lib/common.py": "class Other:\n    pass\n"})
             self.assertEqual(verify_symbol("lib.common.Other", "1.0", "lib", _root=root).status, "verified", imp)
 
+    def test_import_of_own_top_package_binds_name(self):
+        # found on pytz 2022.7.1/2024.1: pytz/tzinfo.py does `import pytz`, so `pytz.tzinfo.pytz` exists at runtime
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
+        from test_resolve import make
+        from apiverify.resolve import verify_symbol
+        root = make({"lib/__init__.py": "", "lib/sub.py": "import lib\nimport lib.other\n", "lib/other.py": "x = 1\n"})
+        r = verify_symbol("lib.sub.lib", "1.0", "lib", _root=root)
+        self.assertEqual(r.status, "cannot_verify", r.reason)
+        self.assertEqual(verify_symbol("lib.sub.nothing", "1.0", "lib", _root=root).status, "not_found")
+
 
 if __name__ == "__main__":
     unittest.main()
