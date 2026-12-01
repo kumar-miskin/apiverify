@@ -796,16 +796,18 @@ def verify_symbol(symbol, version="latest", package=None, kwargs=None, _root=Non
     base = None
     cands = [info["root"]] + [os.path.join(info["root"], d) for d in sorted(os.listdir(info["root"]))]
     cands += [os.path.join(c, "src") for c in list(cands)]
-    # Some sdists keep source under lib/ (PyYAML 6). Older PyYAML ships py2 code in lib/ next to py3 code in
-    # lib3/, so lib/ is only used when no lib3/ sibling exists (otherwise the layout is ambiguous: abstain).
-    cands += [os.path.join(c, "lib") for c in list(cands[:len(cands) // 2])
-              if not os.path.isdir(os.path.join(c, "lib3"))]
+    # Some sdists keep source under lib/ (PyYAML 6). A lib/ with a lib3/ sibling (old PyYAML) abstains below.
+    cands += [os.path.join(c, "lib") for c in list(cands[:len(cands) // 2])]
     for c in cands:
         if os.path.isdir(c) and (os.path.isfile(os.path.join(c, top, "__init__.py")) or os.path.isfile(os.path.join(c, top + ".py"))):
             base = c
             break
     if base is None:
         res.reason = f"top-level module '{top}' not found in {package}=={res.version}; pass package= if the PyPI name differs from the import name"
+        return res
+    if os.path.basename(base) == "lib" and os.path.isdir(os.path.join(os.path.dirname(base), "lib3")):
+        res.reason = (f"{package}=={res.version} ships separate lib/ and lib3/ source trees (python 2 and 3); "
+                      "cannot tell which one applies, so no verdict")
         return res
     ctx = _CTXS.setdefault(base, Ctx(base))
     ctx.flags = []
