@@ -797,7 +797,10 @@ def verify_symbol(symbol, version="latest", package=None, kwargs=None, _root=Non
     cands = [info["root"]] + [os.path.join(info["root"], d) for d in sorted(os.listdir(info["root"]))]
     cands += [os.path.join(c, "src") for c in list(cands)]
     # Some sdists keep source under lib/ (PyYAML 6). A lib/ with a lib3/ sibling (old PyYAML) abstains below.
-    cands += [os.path.join(c, "lib") for c in list(cands[:len(cands) // 2])]
+    # cands is [root, root/<subdirs>] followed by the same dirs with /src appended; the first half is the
+    # non-src half, so lib/ is tried under root and under each subdirectory (sdist root such as pyyaml-6.0.2/).
+    n_plain = len(cands) // 2
+    cands += [os.path.join(c, "lib") for c in cands[:n_plain]]
     for c in cands:
         if os.path.isdir(c) and (os.path.isfile(os.path.join(c, top, "__init__.py")) or os.path.isfile(os.path.join(c, top + ".py"))):
             base = c
