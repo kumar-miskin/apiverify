@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.7
+Independently evaluated at c69fec5 (separate evaluator: 1,220 queries over 9 real packages against runtime ground truth, 0 wrong; 40 unit tests).
+- Coverage: packages whose sdist keeps source under `lib/` now resolve (PyYAML 6.0.1 and 6.0.2 previously returned `cannot_verify` for every name). In the evaluator's run 126 verdicts changed, all PyYAML 6.0.2 `cannot_verify` to `verified`, all correct. Nothing else changed.
+- Packages with both `lib/` and `lib3/` (PyYAML 5.x and 3.x ship Python 2 code in `lib/`) return `cannot_verify` with a reason, because the tool cannot tell which tree applies.
+- Limits: this is a coverage change, not a reliability claim. In PyYAML 6.0.2 a name that does not exist (for example `yaml.nope`) returns `cannot_verify`, not `not_found`, because `yaml/__init__.py` uses conditional star imports. Other `lib/`-layout packages were not sampled beyond this evaluation.
+
 ## 0.1.6
 Independently evaluated at 5d4e9a5 (separate evaluator, runtime ground truth: 3,034 sampled verdicts on pytz, six, click and requests with zero differences from 0.1.5 and zero wrong, 28 binding-order cases, 10 targeted cases).
 - Fixed: a module that defines a name with `def` or `class` and also binds it with an unconditional import (for example `def pkg` then `import pkg`, or `from pkg import pkg` next to a submodule `pkg/pkg.py`) could answer `verified` with the wrong kind, or `verified` for a name that does not exist at runtime (`pkg.pkg.x`). Now `cannot_verify`. Every change from 0.1.5 is `verified` to `cannot_verify`.
