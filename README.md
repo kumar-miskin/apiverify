@@ -1,7 +1,7 @@
 <!-- mcp-name: io.github.kumar-miskin/apiverify -->
 # apiverify
 
-[![kumar-miskin/apiverify MCP server](https://glama.ai/mcp/servers/kumar-miskin/apiverify/badges/score.svg)](https://glama.ai/mcp/servers/kumar-miskin/apiverify)
+[![kumar-miskin/apiverify MCP server](https://glama.ai/mcp/servers/kumar-miskin/apiverify/badges/score.svg)](https://glama.ai/mcp/servers/kumar-miskin/apiverify) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/kumar-miskin/apiverify)
 
 > **Status: 0.1.7 is the latest release (adds source under `lib/`, so PyYAML 6 now resolves; coverage only). 0.1.6 was the latest release (corrective fix for 0.1.5 and earlier). It builds on 0.1.2, which fixed the wrong answers that independent evaluations found in 0.1.0 and 0.1.1.** An independent retest of 0.1.2's supported syntax boundary passed on 69 synthetic cases (42 decisive and correct,
 > 27 abstained, 0 wrong); 0.1.3 was cleared on 86 synthetic probes (55 correct, 30 abstained, 1 unscored, 0 wrong). That is not proof of broad reliability: on real libraries it abstained on about 49% of
