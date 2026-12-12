@@ -303,6 +303,7 @@ class Regressions(unittest.TestCase):
             ("from . import other as leaf, leaf\n", "marker = 1\n"),
             ("from .other import *\n", "__all__ = ['leaf']\ndef leaf(): pass\n"),
             ("from .other import *\n", "def leaf(): pass\n"),
+            ("from .other import *\n", "if (leaf := lambda: None): pass\n"),
         ):
             with self.subTest(init=init, other=other):
                 root = make({"pk/__init__.py": "from .sub import leaf\n",
@@ -315,6 +316,18 @@ class Regressions(unittest.TestCase):
                 for symbol in ("pk.leaf.child", "pk.sub.leaf.child"):
                     self.assertEqual(verify_symbol(symbol, "1", None, _root=root).status,
                                      "cannot_verify", symbol)
+
+
+    def test_type_only_binding_does_not_shadow_runtime_submodule(self):
+        root = make({"pk/__init__.py": "from . import leaf\n"
+                     "from typing import TYPE_CHECKING\n"
+                     "if TYPE_CHECKING:\n    def leaf(): pass\n",
+                     "pk/leaf.py": "def child(): pass\n"})
+        subprocess.run([sys.executable, "-I", "-c",
+            "import sys; sys.path.insert(0, sys.argv[1]); import pk; "
+            "assert callable(pk.leaf.child)", root], check=True)
+        self.assertEqual(verify_symbol("pk.leaf.child", "1", None, _root=root).status,
+                         "verified")
 
 
 if __name__ == "__main__":

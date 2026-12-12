@@ -138,10 +138,10 @@ def _star_binds(ctx, modname, n, name):
         return True
     if isinstance(ex, set):
         return name in ex
-    # no __all__: all public module-level names are exported
-    if any(isinstance(s, ast.ImportFrom) and any(a.name == "*" for a in s.names) for s in _flat(tm[2].body)):
-        return True
-    return name in _bound_names(tm[2].body)
+    # Without __all__, a public name bound by any module-scope construct can
+    # be exported; this includes assignment expressions and nested star imports.
+    bindings = _scope_binds(tm[2].body)
+    return not name.startswith("_") and (name in bindings or "*" in bindings)
 
 
 def _pkg_init_binds(ctx, modname, tree, name):
@@ -162,7 +162,8 @@ def _pkg_init_binds(ctx, modname, tree, name):
                 if n.level == 1 and not n.module and a.name == name and a.asname in (None, name):
                     continue  # bare self-submodule import binds the submodule itself
                 return True
-        elif name in _bound_names([n]):
+        elif not isinstance(n, (ast.If, ast.Try, ast.With)) and name in _bound_names([n]):
+            # _flat visits runtime branches separately and skips TYPE_CHECKING.
             return True
     return False
 
