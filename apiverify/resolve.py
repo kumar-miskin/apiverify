@@ -389,6 +389,16 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
                     try:
                         r = lookup_module(ctx, target, [a.name] + tail, depth + 1, seen)
                         if r is None and ctx.modpath(f"{target}.{a.name}")[0]:
+                            # The submodule path may only answer when the target package does not bind
+                            # the name itself; otherwise the runtime attribute is that binding (or is
+                            # ambiguous), and the abstention from the target lookup must stand.
+                            tm = ctx.load(target)
+                            if tm is not None:
+                                tflat = [x for x in _flat(tm[2].body) if not isinstance(x, (ast.If, ast.Try, ast.With))]
+                                if a.name in _bound_names([x for x in tflat if not _is_self_submodule_import(x, a.name)]):
+                                    unknown.append(f"{a.name} is both a submodule of {target} and a name bound in its __init__; "
+                                                   "which one the attribute refers to cannot be decided statically")
+                                    continue
                             r = lookup_module(ctx, f"{target}.{a.name}", tail, depth + 1, seen)
                         if r is not None:
                             return r

@@ -273,5 +273,30 @@ class Regressions(unittest.TestCase):
                 self.assertEqual(verify_symbol(sym, "1", None, _root=root).status, "cannot_verify", (init, sym))
 
 
+    def test_reexport_shadowed_by_same_named_submodule_abstains(self):
+        # validators-style: pk/__init__ re-exports a function from pk.sub, whose __init__ binds the
+        # same name as both a function import and a submodule. Attribute probes past the re-export
+        # must abstain, not answer from the submodule.
+        root = make({
+            "pk/__init__.py": "from .sub import btc_address\n",
+            "pk/sub/__init__.py": "from .btc_address import btc_address\n",
+            "pk/sub/btc_address.py": "from hashlib import sha256\ndef btc_address(v):\n    return sha256(v)\n",
+        })
+        self.assertEqual(verify_symbol("pk.btc_address", "1", None, _root=root).status, "verified")
+        for sym in ("pk.btc_address.btc_address", "pk.btc_address.sha256", "pk.btc_address.validator"):
+            self.assertEqual(verify_symbol(sym, "1", None, _root=root).status, "cannot_verify", sym)
+
+    def test_from_dot_import_sub_still_follows_submodule(self):
+        # control for the fix above: `from . import sub` binds the submodule itself, so probes
+        # through it must keep resolving.
+        root = make({
+            "pk/__init__.py": "from . import sub\n",
+            "pk/sub/__init__.py": "",
+            "pk/sub/mod.py": "def f(): pass\n",
+        })
+        self.assertEqual(verify_symbol("pk.sub", "1", None, _root=root).status, "verified")
+        self.assertEqual(verify_symbol("pk.sub.mod.f", "1", None, _root=root).status, "verified")
+
+
 if __name__ == "__main__":
     unittest.main()
