@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8
+- Fixes false `verified` results when a re-export shadows a same-named submodule and the verifier would otherwise answer from the submodule. Regressions cover the three affected `validators` 0.34.0 probes, mixed import clauses, and the tested star-export cases (including an assignment expression). A type-only definition does not hide the legitimate runtime submodule in the tested control.
+- The scoped resolver fix was independently reviewed at `a5ef201`; 45 unit tests pass. In our corrected batch on Python 3.10.12, across 30 pinned versions of 15 libraries, 6,506 scored samples matched the existence probe (0 false positives, 0 false negatives), 3,738 abstained, and 102 instance attributes were unscored. The probe uses a fresh interpreter per candidate and a static descriptor fallback. This does not test signatures or keywords or guarantee runtime access. Exact versions: `eval/run_eval3.py`.
+
 ## 0.1.7
 Independently evaluated at c69fec5 (separate evaluator: 1,220 queries over 9 real packages against runtime ground truth, 0 wrong; 40 unit tests).
 - Coverage: packages whose sdist keeps source under `lib/` now resolve (PyYAML 6.0.1 and 6.0.2 previously returned `cannot_verify` for every name). In the evaluator's run 126 verdicts changed, all PyYAML 6.0.2 `cannot_verify` to `verified`, all correct. Nothing else changed.

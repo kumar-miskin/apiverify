@@ -3,7 +3,7 @@
 
 [![kumar-miskin/apiverify MCP server](https://glama.ai/mcp/servers/kumar-miskin/apiverify/badges/score.svg)](https://glama.ai/mcp/servers/kumar-miskin/apiverify) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/kumar-miskin/apiverify)
 
-> **Status: 0.1.7 is the latest release (adds source under `lib/`, so PyYAML 6 now resolves; coverage only). 0.1.6 was the latest release (corrective fix for 0.1.5 and earlier). It builds on 0.1.2, which fixed the wrong answers that independent evaluations found in 0.1.0 and 0.1.1.** An independent retest of 0.1.2's supported syntax boundary passed on 69 synthetic cases (42 decisive and correct,
+> **Status: 0.1.8 fixes specific cases where a re-export shadows a same-named submodule. Those ambiguous lookups now return `cannot_verify`. See the changelog for the tested cases and limits. 0.1.7 added source under `lib/` (including PyYAML 6). It builds on 0.1.2, which fixed the wrong answers that independent evaluations found in 0.1.0 and 0.1.1.** An independent retest of 0.1.2's supported syntax boundary passed on 69 synthetic cases (42 decisive and correct,
 > 27 abstained, 0 wrong); 0.1.3 was cleared on 86 synthetic probes (55 correct, 30 abstained, 1 unscored, 0 wrong). That is not proof of broad reliability: on real libraries it abstained on about 49% of
 > probes, and one class-vs-instance attribute ambiguity remains. Not compared with other tools; no evidence yet that it
 > helps agents. 0.1.0 could return `not_found` for names that exist at runtime
@@ -60,7 +60,7 @@ uvx --from apiverify apiverify-mcp     # run the MCP server without installing (
 
 Tool: `verify_python_api` with `symbol`, `version`, optional `package`, `kwargs`.
 
-Run command (any client): `uvx --from apiverify apiverify-mcp`. Pin a version with `apiverify==0.1.7`.
+Run command (any client): `uvx --from apiverify apiverify-mcp`. Pin a version with `apiverify==0.1.8`.
 Needs [uv](https://docs.astral.sh/uv/) installed. Config location and shape differ per client; checked against each client's docs on 2026-11-26:
 
 - Claude Code: `claude mcp add apiverify -- uvx --from apiverify apiverify-mcp`
