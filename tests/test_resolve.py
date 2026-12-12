@@ -298,5 +298,24 @@ class Regressions(unittest.TestCase):
         self.assertEqual(verify_symbol("pk.sub.mod.f", "1", None, _root=root).status, "verified")
 
 
+    def test_mixed_clause_and_star_shadow_submodule_at_runtime(self):
+        for init, other in (
+            ("from . import other as leaf, leaf\n", "marker = 1\n"),
+            ("from .other import *\n", "__all__ = ['leaf']\ndef leaf(): pass\n"),
+            ("from .other import *\n", "def leaf(): pass\n"),
+        ):
+            with self.subTest(init=init, other=other):
+                root = make({"pk/__init__.py": "from .sub import leaf\n",
+                             "pk/sub/__init__.py": init, "pk/sub/other.py": other,
+                             "pk/sub/leaf.py": "def child(): pass\n"})
+                subprocess.run([sys.executable, "-I", "-c",
+                    "import sys; sys.path.insert(0, sys.argv[1]); import pk; "
+                    "assert not hasattr(pk.leaf, 'child'); "
+                    "assert not hasattr(pk.sub.leaf, 'child')", root], check=True)
+                for symbol in ("pk.leaf.child", "pk.sub.leaf.child"):
+                    self.assertEqual(verify_symbol(symbol, "1", None, _root=root).status,
+                                     "cannot_verify", symbol)
+
+
 if __name__ == "__main__":
     unittest.main()

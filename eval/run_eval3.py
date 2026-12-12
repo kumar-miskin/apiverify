@@ -1,11 +1,13 @@
-"""Batch 2 runtime comparison across more popular pure-Python libraries.
+"""Batch 3 runtime comparison across more popular pure-Python libraries.
 
 Ground truth = Python's own getattr chain after importing the exact installed version.
 Candidates: public names to depth 2 of the top module and its directly importable submodules,
 the union across versions, plus typo decoys. apiverify never imports the package.
-Usage: python eval/run_eval2.py [pkg ...]
+Usage: python eval/run_eval3.py [pkg ...]
+Each candidate is probed in a fresh Python process. This measures existence only.
 """
 import json, os, subprocess, sys, collections
+from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from apiverify import verify_symbol
 
@@ -61,34 +63,64 @@ for mn, mod in mods.items():
 print(json.dumps(sorted(out)))
 '''
 PROBE = r'''
-import sys, json, importlib
-name = sys.argv[1]; cands = json.loads(sys.stdin.read())
-m = importlib.import_module(name)
-out = {}
-for c in cands:
-    o = m; ok = True; path = name
-    for part in c.split("."):
-        try: o = getattr(o, part)
+import sys, json, importlib, inspect, types
+name = sys.argv[1]; candidate = json.loads(sys.stdin.read())
+o = importlib.import_module(name)
+for part in candidate.split("."):
+    try:
+        o = getattr(o, part)
+        continue
+    except AttributeError:
+        pass
+    except Exception:
+        try:
+            o = inspect.getattr_static(o, part)
+            continue
         except AttributeError:
-            try: o = importlib.import_module(path + "." + part)
-            except BaseException:
-                import inspect
-                try: o = inspect.getattr_static(o, part)  # descriptors may raise on class access
-                except BaseException: ok = False; break
-        except BaseException:
-            # descriptors can raise on class access; the name still exists statically
-            import inspect
-            try: o = inspect.getattr_static(o, part)
-            except BaseException: ok = False; break
-        path += "." + part
-    out[c] = ok
-print(json.dumps(out))
+            print("null")  # lookup failed for a reason other than absence
+            break
+    try:
+        o = inspect.getattr_static(o, part)
+        continue
+    except AttributeError:
+        pass
+    if isinstance(o, types.ModuleType) and hasattr(o, "__path__"):
+        path = o.__name__ + "." + part
+        try:
+            o = importlib.import_module(path)
+            continue
+        except ModuleNotFoundError as e:
+            if e.name != path:
+                print("null")  # existing module may have a missing dependency
+                break
+        except Exception:
+            print("null")
+            break
+    print("false")
+    break
+else:
+    print("true")
 '''
+
 def run(code, d, imp, arg=None):
     a = [sys.executable, "-W", "ignore", "-c", code, imp]
-    r = subprocess.run(a, env={**os.environ, "PYTHONPATH": d}, capture_output=True, text=True, input=arg)
-    try: return json.loads(r.stdout.strip().splitlines()[-1])
-    except Exception: return None
+    try:
+        r = subprocess.run(a, env={**os.environ, "PYTHONPATH": d}, capture_output=True,
+                           text=True, input=arg, timeout=15)
+        if r.returncode == 0:
+            return json.loads(r.stdout.strip().splitlines()[-1])
+    except (subprocess.TimeoutExpired, ValueError, IndexError):
+        pass
+    return None
+
+
+def probe(d, imp, candidates):
+    def one(candidate):
+        value = run(PROBE, d, imp, json.dumps(candidate))
+        return value if isinstance(value, bool) else None
+    with ThreadPoolExecutor(max_workers=int(os.environ.get("EVAL_WORKERS", "6"))) as pool:
+        return dict(zip(candidates, pool.map(one, candidates)))
+
 
 def main():
     want = sys.argv[1:]
@@ -109,22 +141,22 @@ def main():
             step = len(cands) / CAP
             cands = [cands[int(i * step)] for i in range(CAP)]
         for v, d in dirs.items():
-            truth = run(PROBE, d, imp, json.dumps(cands))
-            if truth is None: print("skip probe", pkg, v); continue
+            truth = probe(d, imp, cands)
             for c in cands:
                 res = verify_symbol(f"{imp}.{c}", v, pkg)
                 t = truth[c]
                 if res.status == "cannot_verify": k = "abstained"
                 elif res.status == "verified" and res.kind == "instance attribute": k = "instance_attr_unscored"
+                elif t is None: k = "runtime_unscored"
                 elif res.status == "verified": k = "correct" if t else "false_positive"
                 else: k = "correct" if not t else "false_negative"
                 stats[k] += 1; stats[f"{pkg}:{k}"] += 1
-                verdicts.append((pkg, v, c, res.status, bool(t)))
+                verdicts.append((pkg, v, c, res.status, t, k))
                 if k in ("false_positive", "false_negative"):
                     rows.append((pkg, v, c, res.status, t, res.reason))
         print(pkg, {k.split(":")[1]: n for k, n in stats.items() if k.startswith(pkg + ":")}, flush=True)
     print(json.dumps({k: n for k, n in stats.items() if ":" not in k}))
     for r in rows[:200]: print("MISS", r)
-    json.dump({"python": sys.version.split()[0], "cap": CAP, "stats": dict(stats), "misses": rows, "verdicts": verdicts}, open(os.path.join(os.path.dirname(__file__), "results2.json"), "w"), indent=2, default=str)
+    json.dump({"python": sys.version.split()[0], "cap": CAP, "stats": dict(stats), "misses": rows, "verdicts": verdicts}, open(os.path.join(os.path.dirname(__file__), os.environ.get("EVAL_OUTPUT", "results3.json")), "x"), indent=2, default=str)
 if __name__ == "__main__":
     main()

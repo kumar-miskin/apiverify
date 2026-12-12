@@ -124,6 +124,49 @@ def _is_self_submodule_import(n, name):
             and any(a.name == name and a.asname in (None, name) for a in n.names))
 
 
+def _star_binds(ctx, modname, n, name):
+    """Whether `from X import *` in package `modname` can bind `name`. Conservative: a dynamic
+    __all__, an unloadable source, or a source that itself star-imports counts as binding."""
+    target = _abs_module(modname, True, n.level, n.module)
+    if target is None:
+        return True
+    tm = ctx.load(target)
+    if tm is None:
+        return True
+    ex = _star_exports(tm[2])
+    if ex == "dynamic":
+        return True
+    if isinstance(ex, set):
+        return name in ex
+    # no __all__: all public module-level names are exported
+    if any(isinstance(s, ast.ImportFrom) and any(a.name == "*" for a in s.names) for s in _flat(tm[2].body)):
+        return True
+    return name in _bound_names(tm[2].body)
+
+
+def _pkg_init_binds(ctx, modname, tree, name):
+    """Whether package `modname`'s __init__ binds `name` in a way that can shadow the same-named
+    submodule. Clause-level: only the bare `from . import name` clause is exempt, so a mixed
+    statement such as `from . import other as name, name` still counts; star imports follow
+    _star_binds."""
+    for n in _flat(tree.body):
+        if isinstance(n, ast.ImportFrom):
+            for a in n.names:
+                if a.name == "*":
+                    if _star_binds(ctx, modname, n, name):
+                        return True
+                    continue
+                bound = a.asname or a.name
+                if bound != name:
+                    continue
+                if n.level == 1 and not n.module and a.name == name and a.asname in (None, name):
+                    continue  # bare self-submodule import binds the submodule itself
+                return True
+        elif name in _bound_names([n]):
+            return True
+    return False
+
+
 def _flat(body, cond=False):
     """Statements at this scope, descending into if/try/with but not defs.
     Each yielded node gets ._cond = True when it only runs under a condition that
@@ -309,9 +352,7 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
             ctx.flags.append(f"{name} is deleted with del at line {n.lineno} in {modname}")
             return None
     if is_pkg and ctx.modpath(f"{modname}.{name}")[0]:
-        _simple = [n for n in flat if not isinstance(n, (ast.If, ast.Try, ast.With))]
-        if any(_is_self_submodule_import(n, name) for n in _simple) and \
-                name in _bound_names([n for n in _simple if not _is_self_submodule_import(n, name)]):
+        if any(_is_self_submodule_import(n, name) for n in flat) and _pkg_init_binds(ctx, modname, tree, name):
             ctx.flags.append(f"{name} is bound in {modname} both by `from . import {name}` and by another statement; "
                              "the attribute at runtime depends on which ran last and cannot be decided statically")
             return None
@@ -393,12 +434,10 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
                             # the name itself; otherwise the runtime attribute is that binding (or is
                             # ambiguous), and the abstention from the target lookup must stand.
                             tm = ctx.load(target)
-                            if tm is not None:
-                                tflat = [x for x in _flat(tm[2].body) if not isinstance(x, (ast.If, ast.Try, ast.With))]
-                                if a.name in _bound_names([x for x in tflat if not _is_self_submodule_import(x, a.name)]):
-                                    unknown.append(f"{a.name} is both a submodule of {target} and a name bound in its __init__; "
-                                                   "which one the attribute refers to cannot be decided statically")
-                                    continue
+                            if tm is not None and _pkg_init_binds(ctx, target, tm[2], a.name):
+                                unknown.append(f"{a.name} is both a submodule of {target} and a name bound in its __init__; "
+                                               "which one the attribute refers to cannot be decided statically")
+                                continue
                             r = lookup_module(ctx, f"{target}.{a.name}", tail, depth + 1, seen)
                         if r is not None:
                             return r
@@ -424,7 +463,7 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
                     except Unknown as e:
                         unknown.append(str(e))
     # submodule of a package
-    if is_pkg and ctx.modpath(f"{modname}.{name}")[0] and name in _bound_names([n for n in flat if not isinstance(n, (ast.If, ast.Try, ast.With)) and not _is_self_submodule_import(n, name)]):
+    if is_pkg and ctx.modpath(f"{modname}.{name}")[0] and _pkg_init_binds(ctx, modname, tree, name):
         # the package also binds this name itself (e.g. `from .common import X as common`): at runtime the
         # attribute is whichever binding ran last, not necessarily the submodule
         unknown.append(f"{name} is both a submodule and a name bound in {modname}; which one the attribute refers to cannot be decided statically")
