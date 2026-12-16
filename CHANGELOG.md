@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9
+- Module lookup uses overload declarations only as evidence for the queried function itself. They can no longer yield `verified` for an unresolved attribute of that function. Reproduced with `tenacity.retry` in Tenacity 8.5.0 and 9.1.2.
+- The resolver recognizes a direct same-scope alias of `sys.modules[__name__]` passed to `setattr` and abstains on unresolved names that may be registered at runtime. This covers the tested Beautiful Soup builder re-exports, including the optional lxml builder. Cross-scope receiver aliases and aliased imports of `sys` are not covered by this detection.
+
 ## 0.1.8
 - Fixes false `verified` results when a re-export shadows a same-named submodule and the verifier would otherwise answer from the submodule. Regressions cover the three affected `validators` 0.34.0 probes, mixed import clauses, and the tested star-export cases (including an assignment expression). A type-only definition does not hide the legitimate runtime submodule in the tested control.
 - The scoped resolver fix was independently reviewed at `a5ef201`; 45 unit tests pass. In our corrected batch on Python 3.10.12, across 30 pinned versions of 15 libraries, 6,506 scored samples matched the existence probe (0 false positives, 0 false negatives), 3,738 abstained, and 102 instance attributes were unscored. The probe uses a fresh interpreter per candidate and a static descriptor fallback. This does not test signatures or keywords or guarantee runtime access. Exact versions: `eval/run_eval3.py`.
