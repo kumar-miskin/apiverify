@@ -58,6 +58,7 @@ class Ctx:
     def __init__(self, base):
         self.base = base
         self.cache = {}
+        self.module_setattr = {}
         self.flags = []  # reasons that block a not_found conclusion
 
     def modpath(self, dotted):
@@ -324,6 +325,38 @@ def _abs_module(modname, is_pkg, level, module):
     return ".".join(pkg + ([module] if module else []))
 
 
+def _sets_current_module_through_alias(tree):
+    """Spot setattr(alias, ...) when alias may be sys.modules[__name__].
+
+    Direct assignments within the same lexical scope only. Treat possible
+    writes as uncertainty, without executing registration helpers or assuming
+    they run on every platform. Do not mix local names across scopes.
+    """
+    scope_types = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)
+    scope_queue = [tree.body]
+    while scope_queue:
+        pending = list(scope_queue.pop())
+        aliases, receivers = set(), set()
+        while pending:
+            node = pending.pop()
+            if isinstance(node, scope_types):
+                scope_queue.append(node.body if isinstance(node.body, list) else [node.body])
+                continue
+            if isinstance(node, (ast.Assign, ast.AnnAssign)):
+                val = node.value
+                if (isinstance(val, ast.Subscript) and _dotted(val.value) == ["sys", "modules"]
+                        and isinstance(val.slice, ast.Name) and val.slice.id == "__name__"):
+                    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                    aliases.update(t.id for t in targets if isinstance(t, ast.Name))
+            if (isinstance(node, ast.Call) and _dotted(node.func) == ["setattr"]
+                    and node.args and isinstance(node.args[0], ast.Name)):
+                receivers.add(node.args[0].id)
+            pending.extend(ast.iter_child_nodes(node))
+        if aliases & receivers:
+            return True
+    return False
+
+
 def lookup_module(ctx, modname, rest, depth=0, seen=None):
     seen = seen or set()
     if depth > MAX_DEPTH:
@@ -473,7 +506,9 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
         if r is not None:
             return r
     if overloads:
-        return Found("function", path, overloads[0].lineno, overloads[0], modname, {"overload_only": True})
+        if not tail:
+            return Found("function", path, overloads[0].lineno, overloads[0], modname, {"overload_only": True})
+        unknown.append(f"overload declarations for {name} do not establish attribute {tail[0]}")
     if _annotated_only(tree.body, name):
         unknown.append(f"{name} is annotated but never assigned in {modname}")
     sb = _scope_binds(tree.body)
@@ -503,6 +538,10 @@ def lookup_module(ctx, modname, rest, depth=0, seen=None):
             if d == ["sys", "modules"] or d == ["globals"]:
                 if isinstance(n.ctx, ast.Store):
                     unknown.append(f"{modname} writes to sys.modules or globals()")
+    if modname not in ctx.module_setattr:
+        ctx.module_setattr[modname] = _sets_current_module_through_alias(tree)
+    if ctx.module_setattr[modname]:
+        unknown.append(f"{modname} calls setattr on an alias of its module object")
     if unknown:
         ctx.flags.extend(unknown)
     return None
