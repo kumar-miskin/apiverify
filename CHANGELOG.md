@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.10
 - Fixes false `not_found` results for instance attributes assigned by tuple or list unpacking (`self.x, self.y = ...`), `for` or `with` targets, or through a first parameter not named `self`.
 - A name looked up on an instance attribute's value (for example `Client.session.get`) now returns `cannot_verify` instead of `not_found`.
 - Not covered: attributes a classmethod sets on `cls`.

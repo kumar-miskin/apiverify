@@ -3,9 +3,9 @@
 ## Current surfaces
 
 - GitHub (public, MIT): https://github.com/kumar-miskin/apiverify
-- PyPI: https://pypi.org/project/apiverify/0.1.9/ (`python -m pip install apiverify==0.1.9`)
-- Run the 0.1.9 MCP server directly from PyPI: `uvx --from apiverify==0.1.9 apiverify-mcp`
-- The [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.kumar-miskin%2Fapiverify) still lists 0.1.8 as the latest entry. A direct PyPI install is how to try 0.1.9.
+- PyPI: https://pypi.org/project/apiverify/0.1.10/ (`python -m pip install apiverify==0.1.10`)
+- Run the 0.1.10 MCP server directly from PyPI: `uvx --from apiverify==0.1.10 apiverify-mcp`
+- The [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.kumar-miskin%2Fapiverify) still lists 0.1.9. A direct PyPI install is how to try 0.1.10.
 
 Being listed is not agent selection. Agents only call tools that are in their config or
 instructions. A registry entry makes the server findable by a developer or by a client

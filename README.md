@@ -3,9 +3,9 @@
 
 [![kumar-miskin/apiverify MCP server](https://glama.ai/mcp/servers/kumar-miskin/apiverify/badges/score.svg)](https://glama.ai/mcp/servers/kumar-miskin/apiverify) [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/kumar-miskin/apiverify)
 
-**Current PyPI release: [0.1.9](https://pypi.org/project/apiverify/0.1.9/).**
-It abstains on the tested overloaded-function and dynamic module-registration cases
-that gave wrong answers in 0.1.8. See [the changelog](CHANGELOG.md) for release history and limits.
+**Current PyPI release: [0.1.10](https://pypi.org/project/apiverify/0.1.10/).**
+It fixes false `not_found` answers in 0.1.9 for instance attributes assigned by
+unpacking (`self.x, self.y = ...`), loops or context managers. See [the changelog](CHANGELOG.md) for release history and limits.
 
 Does this Python API exist in this exact package version? apiverify answers from the
 published source of that version, not from docs or model memory.
@@ -30,7 +30,7 @@ Install the checker, then ask about the version in your lockfile. The checks bel
 fetch package source from PyPI; they do not install Requests or Tenacity.
 
 ```sh
-python -m pip install apiverify==0.1.9
+python -m pip install apiverify==0.1.10
 apiverify requests.exceptions.JSONDecodeError -v 2.26.0  # not_found
 apiverify requests.exceptions.JSONDecodeError -v 2.27.0  # verified
 apiverify tenacity.retry.retry_if_exception_type -v 9.1.2  # cannot_verify
@@ -44,15 +44,15 @@ Omit `-v` only if you mean the latest release, not your installed version.
 ## As an MCP server (stdio)
 
 Tool: `verify_python_api` with `symbol`, `version`, optional `package`, `kwargs`.
-Run the server from the pinned PyPI release: `uvx --from apiverify==0.1.9 apiverify-mcp`.
+Run the server from the pinned PyPI release: `uvx --from apiverify==0.1.10 apiverify-mcp`.
 `apiverify-mcp` is the command, not a separate PyPI package.
 Needs [uv](https://docs.astral.sh/uv/) installed. Config location and shape differ per client; checked against each client's docs on 2026-11-26:
 
-- Claude Code: `claude mcp add apiverify -- uvx --from apiverify==0.1.9 apiverify-mcp`
+- Claude Code: `claude mcp add apiverify -- uvx --from apiverify==0.1.10 apiverify-mcp`
 - Claude Desktop (`claude_desktop_config.json`) and Cursor (`mcp.json`) both use a top-level `mcpServers` object:
 
 ```json
-{ "mcpServers": { "apiverify": { "command": "uvx", "args": ["--from", "apiverify==0.1.9", "apiverify-mcp"] } } }
+{ "mcpServers": { "apiverify": { "command": "uvx", "args": ["--from", "apiverify==0.1.10", "apiverify-mcp"] } } }
 ```
 
 - VS Code / Copilot: its config format is changing; use its guided "Add Server" flow, choose "Command (stdio)" and enter the run command above. Not tested by us.
@@ -75,8 +75,8 @@ answer looks wrong, say what you expected and why. No private code or logs neede
 
 ## What was tested
 
-`python -m unittest discover -s tests` runs the offline fixtures. All 47 tests
-passed for 0.1.9. The 0.1.9 pilot ran 330 existence probes under Python 3.10.12
+`python -m unittest discover -s tests` runs the offline fixtures. All 50 tests
+passed for 0.1.10. The earlier 0.1.9 pilot ran 330 existence probes under Python 3.10.12
 with lxml 6.2.1 present for Beautiful Soup. It used two versions each of FastAPI
 (0.115.6, 0.116.1), Beautiful Soup (4.12.3, 4.13.4), Tenacity (8.5.0, 9.1.2),
 and jsonschema (4.22.0, 4.24.0):

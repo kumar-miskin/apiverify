@@ -6,12 +6,12 @@
     "url": "https://github.com/kumar-miskin/apiverify",
     "source": "github"
   },
-  "version": "0.1.9",
+  "version": "0.1.10",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "apiverify",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
