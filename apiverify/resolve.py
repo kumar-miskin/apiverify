@@ -651,18 +651,23 @@ _HARMLESS_CLASS_DECORATORS = {"final", "runtime_checkable", "type_check_only"}
 
 
 def _instance_attrs(cls):
+    """Attributes methods assign on their instance, including through tuple unpacking,
+    `for` and `with` targets, and a first parameter that is not called `self`."""
     attrs = {}
     for n in _flat(cls.body):
-        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            for s in ast.walk(n):
-                tg = []
-                if isinstance(s, ast.Assign):
-                    tg = s.targets
-                elif isinstance(s, (ast.AnnAssign, ast.AugAssign)):
-                    tg = [s.target]
-                for t in tg:
-                    if isinstance(t, ast.Attribute) and isinstance(t.value, ast.Name) and t.value.id == "self":
-                        attrs.setdefault(t.attr, s.lineno)
+        if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        receivers = {"self"}
+        decorators = {(_dotted(d) or ["?"])[-1] for d in n.decorator_list}
+        params = n.args.posonlyargs + n.args.args
+        if params and n.name != "__new__" and not decorators & {"staticmethod", "classmethod"}:
+            receivers.add(params[0].arg)
+        for s in ast.walk(n):
+            # `self.x: int` without a value has always been counted here; _store_targets skips it.
+            tg = [s.target] if isinstance(s, ast.AnnAssign) else _store_targets(s)
+            for t in tg:
+                if isinstance(t, ast.Attribute) and isinstance(t.value, ast.Name) and t.value.id in receivers:
+                    attrs.setdefault(t.attr, s.lineno)
     return attrs
 
 
@@ -721,6 +726,9 @@ def lookup_class(ctx, modname, is_pkg, cls, rest, depth, seen):
     ia = _instance_attrs(cls)
     if name in ia and not tail:
         return Found("instance attribute", path, ia[name], None, modname, {"cls": cls.name})
+    if name in ia:
+        ctx.flags.append(f"{name} is an instance attribute of {cls.name}; {tail[0]} on its value cannot be checked statically")
+        return None
     if not tail and name in _OBJECT_MEMBERS:
         return Found("member inherited from object", path, cls.lineno, None, modname, {"cls": cls.name})
     if not tail and name in dir(type):

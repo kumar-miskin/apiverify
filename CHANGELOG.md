@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Fixes false `not_found` results for instance attributes assigned by tuple or list unpacking (`self.x, self.y = ...`), `for` or `with` targets, or through a first parameter not named `self`.
+- A name looked up on an instance attribute's value (for example `Client.session.get`) now returns `cannot_verify` instead of `not_found`.
+- Not covered: attributes a classmethod sets on `cls`.
+
 ## 0.1.9
 - Module lookup uses overload declarations only as evidence for the queried function itself. They can no longer yield `verified` for an unresolved attribute of that function. Reproduced with `tenacity.retry` in Tenacity 8.5.0 and 9.1.2.
 - The resolver recognizes a direct same-scope alias of `sys.modules[__name__]` passed to `setattr` and abstains on unresolved names that may be registered at runtime. This covers the tested Beautiful Soup builder re-exports, including the optional lxml builder. Cross-scope receiver aliases and aliased imports of `sys` are not covered by this detection.
